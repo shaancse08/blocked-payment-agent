@@ -17,7 +17,7 @@ using { sap.blockedpayment.types as types } from './types';
  * Used by the agent to check vendor blocks, tax validity, and recent bank changes.
  */
 entity Suppliers : cuid, managed, types.CompanyScoped {
-  supplierId   : types.SupplierId not null;
+  supplierId   : String(10) not null;
   name         : String(100) not null;
   status       : types.SupplierStatus not null default 'ACTIVE';
   paymentBlock : Boolean not null default false;  // Vendor-level payment block
@@ -25,7 +25,23 @@ entity Suppliers : cuid, managed, types.CompanyScoped {
   taxId        : String(30);
   taxIdValid   : Boolean not null default true;
   address      : types.Address;
-  bankDetails  : types.BankDetails;
+  bankDetails  : Composition of many SupplierBankDetails
+                   on bankDetails.parent = $self;
+}
+
+/**
+ * Supplier bank accounts (SAP LFBK equivalent).
+ * Composed under Suppliers so a vendor can maintain multiple bank accounts;
+ * `lastChangedOn` is checked by the agent to detect recent bank-change fraud risk.
+ */
+entity SupplierBankDetails : cuid, managed {
+  parent        : Association to Suppliers not null;
+  bankCountry   : String(3);
+  bankName      : String(80) not null;
+  iban          : String(34) not null;
+  swiftCode     : String(11);
+  isPrimary     : Boolean not null default false;
+  lastChangedOn : Date;
 }
 
 // =============================================================================
@@ -90,7 +106,7 @@ entity GoodsReceiptItems : cuid, types.LineItemBase {
  */
 entity SupplierInvoices : cuid, managed, types.CompanyScoped {
   invoiceNumber    : types.DocumentNumber not null;
-  fiscalYear       : types.FiscalYear not null default '2026';
+  fiscalYear       : String(4) not null default '2026';
   supplier         : Association to Suppliers not null;
   purchaseOrder    : Association to PurchaseOrders not null;
   invoiceDate      : Date not null;

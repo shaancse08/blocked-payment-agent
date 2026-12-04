@@ -1,0 +1,6 @@
+ID,companyCode,supplierId,name,status,paymentBlock,paymentTerms,taxId,taxIdValid,address_street,address_city,address_country,address_postalCode
+sup-1000-0000-0000-000000000001,1000,SUP100001,TechCorp GmbH,ACTIVE,false,2%10NET30,DE123456789,true,Industriestr. 14,Munich,DE,80331
+sup-1000-0000-0000-000000000002,1000,SUP100002,Nordic Hardware AG,ACTIVE,false,NET30,DE987654321,true,Hafenstr. 88,Hamburg,DE,20457
+sup-1000-0000-0000-000000000003,1000,SUP100003,Rhein Components GmbH,BLOCKED,true,NET30,DE000000000,false,Rheinallee 5,Cologne,DE,50667
+sup-2000-0000-0000-000000000001,2000,SUP200001,Apex Industrial Supply Inc.,ACTIVE,false,2%10NET30,US-94-3829104,true,450 Market St,Chicago,US,60607
+sup-2000-0000-0000-000000000002,2000,SUP200002,Pacific Logistics LLC,ACTIVE,false,NET30,US-77-1928374,true,1200 Harbor Blvd,Seattle,US,98101

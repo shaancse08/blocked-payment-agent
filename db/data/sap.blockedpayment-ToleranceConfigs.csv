@@ -1,0 +1,3 @@
+ID,companyCode,maxPriceVariancePct,maxPriceVarianceAmount,maxQtyVariancePct,bankChangeCooldownDays
+tol-1000-0000-0000-000000000001,1000,2.00,100.00,0.00,7
+tol-2000-0000-0000-000000000002,2000,2.00,150.00,0.00,7

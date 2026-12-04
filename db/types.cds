@@ -13,20 +13,8 @@ type DocumentNumber : String(10);
 /** Line item number within a document (e.g., '00010', '00020') */
 type ItemNumber     : String(5);
 
-/** Unique business identifier for a supplier/vendor */
-type SupplierId     : String(10);
-
-/** Material / product master identifier */
-type MaterialCode   : String(18);
-
 /** ISO 4217 currency code (e.g., 'EUR', 'USD') */
 type CurrencyCode   : String(3);
-
-/** Unit of measure (e.g., 'EA', 'BOX', 'KG') */
-type UnitOfMeasure  : String(3);
-
-/** 4-digit fiscal year (e.g., '2026') */
-type FiscalYear     : String(4);
 
 /** Monetary amount with 2 decimal places */
 type Amount         : Decimal(15, 2);
@@ -99,13 +87,6 @@ type Address {
   postalCode : String(15);
 }
 
-/** Supplier bank account metadata (used to detect recent bank-change fraud risk) */
-type BankDetails {
-  bankName      : String(80);
-  iban          : String(34);
-  lastChangedOn : Date;
-}
-
 /** Computed 3-way match (PO vs. GR vs. IR) and supplier risk summary */
 type VarianceSummary {
   priceDiffAmount  : Amount;      // Total IR amount minus PO expected amount
@@ -132,10 +113,10 @@ aspect CompanyScoped {
  */
 aspect LineItemBase {
   itemNo      : ItemNumber not null;
-  material    : MaterialCode not null;
+  material    : String(18) not null;
   description : String(100);
   quantity    : Quantity not null;
-  uom         : UnitOfMeasure default 'EA';
+  uom         : String(3) default 'EA';
 }
 
 /**
