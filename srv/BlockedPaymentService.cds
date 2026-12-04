@@ -1,0 +1,4 @@
+@path: '/BlockedPaySRV'
+service BlockedPaymentService {
+
+} 
