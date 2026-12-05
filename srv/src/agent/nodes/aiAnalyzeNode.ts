@@ -45,6 +45,9 @@ export async function aiAnalyzeNode(
   }
 
   const model = getModel(MODELS.GPT_4O_MINI, 0);
+  console.log(
+    `[Node 3: aiAnalyzeNode] Calling SAP AI Core (${MODELS.GPT_4O_MINI}) for Invoice ${invoice.invoiceNumber}...`
+  );
 
   let riskLevel: RiskLevel;
   let recommendation: AgentRecommendation;
@@ -83,6 +86,8 @@ export async function aiAnalyzeNode(
   const logEntry =
     `[aiAnalyzeNode] SAP AI Core verdict for Invoice ${invoice.invoiceNumber}: ` +
     `riskLevel=${riskLevel}, recommendation=${recommendation}.`;
+
+  console.log(`[Node 3: aiAnalyzeNode] ${logEntry}`);
 
   return {
     riskLevel,

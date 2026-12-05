@@ -233,6 +233,10 @@ export async function verifyMatchNode(
     `qtyDiff=${totalQtyDiff}, supplierIssues=${supplierIssues.length}, ` +
     `qualityIssues=${qualityIssues.length}, isRealDifference=${isRealDifference}.`;
 
+  console.log(`[Node 2: verifyMatchNode] ${logEntry}`);
+  if (supplierIssues.length > 0) console.log("  -> Supplier Issues:", supplierIssues);
+  if (qualityIssues.length > 0) console.log("  -> Quality Issues:", qualityIssues);
+
   return {
     lineComparisons,
     supplierIssues,

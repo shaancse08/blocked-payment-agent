@@ -106,6 +106,8 @@ export async function finalizeDecisionNode(
     `[finalizeDecisionNode] Invoice ${invoice.invoiceNumber} finalized -> ` +
     `status=${outcomeStatus}, paymentBlock=${!shouldRelease}, decidedBy=${decidedBy}.`;
 
+  console.log(`[Node 5: finalizeDecisionNode] ${logEntry}`);
+
   return {
     outcomeStatus,
     decidedBy,

@@ -218,6 +218,8 @@ export async function fetchContextNode(
     `PO ${purchaseOrder.poNumber} (${purchaseOrder.items.length} item(s)), ` +
     `and ${goodsReceipts.length} GR(s).`;
 
+  console.log(`\n[Node 1: fetchContextNode] ${logEntry}`);
+
   return {
     companyCode,
     invoice,

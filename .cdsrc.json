@@ -1,0 +1,57 @@
+{
+    "requires": {
+        "auth": {
+            "kind": "mocked",
+            "users": {
+                "alice": {
+                    "password": "alice",
+                    "roles": [
+                        "APClerk",
+                        "APApprover"
+                    ],
+                    "attr": {
+                        "CompanyCode": [
+                            "1000"
+                        ]
+                    }
+                },
+                "bob": {
+                    "password": "bob",
+                    "roles": [
+                        "APClerk",
+                        "APApprover"
+                    ],
+                    "attr": {
+                        "CompanyCode": [
+                            "2000"
+                        ]
+                    }
+                },
+                "claire": {
+                    "password": "claire",
+                    "roles": [
+                        "APClerk",
+                        "APApprover"
+                    ],
+                    "attr": {
+                        "CompanyCode": [
+                            "1000",
+                            "2000"
+                        ]
+                    }
+                },
+                "david": {
+                    "password": "david",
+                    "roles": [
+                        "APClerk"
+                    ],
+                    "attr": {
+                        "CompanyCode": [
+                            "1000"
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}

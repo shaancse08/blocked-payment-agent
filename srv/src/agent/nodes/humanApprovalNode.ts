@@ -80,6 +80,9 @@ export async function humanApprovalNode(
   };
 
   // ⏸️ Pause LangGraph execution and wait for human approval via Command({ resume })
+  console.log(
+    `[Node 4: humanApprovalNode] Pausing workflow at HITL interrupt() for Invoice ${invoice.invoiceNumber} (threadId=${threadId})...`
+  );
   const decision = interrupt(reviewBrief) as HumanDecisionPayload;
 
   const approved = Boolean(decision?.approved);
@@ -91,6 +94,8 @@ export async function humanApprovalNode(
   const logEntry =
     `[humanApprovalNode] Resumed HITL for Invoice ${invoice.invoiceNumber}: ` +
     `approved=${approved}, decidedBy=${decidedBy}.`;
+
+  console.log(`[Node 4: humanApprovalNode] ${logEntry}`);
 
   return {
     humanApproved: approved,

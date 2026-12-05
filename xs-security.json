@@ -1,0 +1,45 @@
+{
+  "xsappname": "blocked-payment-agent",
+  "tenant-mode": "dedicated",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.APClerk",
+      "description": "View blocked payments and run AI agent investigations for assigned Company Codes"
+    },
+    {
+      "name": "$XSAPPNAME.APApprover",
+      "description": "Approve and release blocked payments for assigned Company Codes"
+    }
+  ],
+  "attributes": [
+    {
+      "name": "CompanyCode",
+      "description": "Authorized SAP Company Code(s) (e.g., 1000, 2000)",
+      "valueType": "string",
+      "valueRequired": true
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "APClerk",
+      "description": "Accounts Payable Clerk (Read & Analyze)",
+      "scope-references": [
+        "$XSAPPNAME.APClerk"
+      ],
+      "attribute-references": [
+        "CompanyCode"
+      ]
+    },
+    {
+      "name": "APApprover",
+      "description": "Accounts Payable Approver (Analyze & Release Payment Block)",
+      "scope-references": [
+        "$XSAPPNAME.APClerk",
+        "$XSAPPNAME.APApprover"
+      ],
+      "attribute-references": [
+        "CompanyCode"
+      ]
+    }
+  ]
+}

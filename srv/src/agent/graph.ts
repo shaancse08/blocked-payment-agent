@@ -24,8 +24,14 @@ export const GRAPH_NODES = {
  */
 function routeAfterAnalysis(state: BlockedPaymentGraphState): string {
   if (state.varianceSummary.isRealDifference || state.recommendation === "REJECT") {
+    console.log(
+      `[Router] Real difference or REJECT detected -> routing directly to '${GRAPH_NODES.FINALIZE_DECISION}' (AUTO-REJECT).`
+    );
     return GRAPH_NODES.FINALIZE_DECISION;
   }
+  console.log(
+    `[Router] Minor/reviewable difference -> routing to '${GRAPH_NODES.HUMAN_APPROVAL}' (HITL PAUSE).`
+  );
   return GRAPH_NODES.HUMAN_APPROVAL;
 }
 

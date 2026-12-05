@@ -1,36 +1,116 @@
 @baseUrl = http://localhost:4004/BlockedPaySRV
 
+# =============================================================================
+# Mock Users (from .cdsrc.json):
+#   alice:alice   -> APClerk + APApprover | CompanyCode: ['1000']
+#   bob:bob       -> APClerk + APApprover | CompanyCode: ['2000']
+#   claire:claire -> APClerk + APApprover | CompanyCode: ['1000', '2000']
+#   david:david   -> APClerk ONLY         | CompanyCode: ['1000'] (cannot approve)
+# =============================================================================
+
 ### 0. Service Metadata
 GET {{baseUrl}}/$metadata
+Authorization: Basic alice:alice
 
-### 1. Read All Suppliers (with composed Bank Details)
-GET {{baseUrl}}/Suppliers?$expand=bankDetails
-
-### 2. Read Single Supplier by ID (TechCorp GmbH - has 2 bank accounts)
-GET {{baseUrl}}/Suppliers(sup-1000-0000-0000-000000000001)?$expand=bankDetails
-
-### 3. Read All Purchase Orders (with Line Items & Supplier)
-GET {{baseUrl}}/PurchaseOrders?$expand=items,supplier
-
-### 4. Read All Goods Receipts (with Line Items & Purchase Order)
-GET {{baseUrl}}/GoodsReceipts?$expand=items,purchaseOrder
-
-### 5. Read All Supplier Invoices (with Line Items, Supplier & PO)
+### 1. Security Test: Alice (CC 1000) sees ONLY Company Code 1000 Invoices
 GET {{baseUrl}}/SupplierInvoices?$expand=items,supplier,purchaseOrder
+Authorization: Basic alice:alice
 
-### 6. Read Blocked Supplier Invoices for Company Code 1000
-GET {{baseUrl}}/SupplierInvoices?$filter=companyCode eq '1000' and paymentBlock eq true&$expand=items,supplier,purchaseOrder
+### 2. Security Test: Bob (CC 2000) sees ONLY Company Code 2000 Invoices
+GET {{baseUrl}}/SupplierInvoices?$expand=items,supplier,purchaseOrder
+Authorization: Basic bob:bob
 
-### 7. Read Tolerance Configurations
-GET {{baseUrl}}/ToleranceConfigs
+### 3. Security Test: Claire (CC 1000 & 2000) sees ALL Invoices
+GET {{baseUrl}}/SupplierInvoices?$expand=items,supplier,purchaseOrder
+Authorization: Basic claire:claire
 
-### 8. Read Agent Investigations (Audit Log)
-GET {{baseUrl}}/AgentInvestigations?$expand=invoice
+### 4. Read Suppliers with Composed Bank Details (Alice - CC 1000)
+GET {{baseUrl}}/Suppliers?$expand=bankDetails
+Authorization: Basic alice:alice
 
+### 5. Read Purchase Orders & Goods Receipts (Alice - CC 1000)
+GET {{baseUrl}}/PurchaseOrders?$expand=items,supplier
+Authorization: Basic alice:alice
 
+###
+GET {{baseUrl}}/GoodsReceipts?$expand=items,purchaseOrder
+Authorization: Basic alice:alice
 
-### Test the Model
-POST {{baseUrl}}/testModel HTTP/1.1
+# =============================================================================
+# LangGraph Agent End-to-End Tests
+# =============================================================================
+
+### 6. AUTO-REJECT Scenario: Major Price Variance (+10% / +2000 EUR, Invoice 5105600102)
+# Expected: waitingForHuman=false, outcomeStatus='REJECTED', decidedBy='AI_AGENT'
+POST {{baseUrl}}/analyzeBlockedInvoice
+Authorization: Basic alice:alice
 Content-Type: application/json
 
-{}
+{
+  "invoiceId": "inv-1000-0000-0000-000000000002"
+}
+
+### 7. AUTO-REJECT Scenario: Partial GR Qty Mismatch (GR 80 vs IR 100, Invoice 5105600103)
+# Expected: waitingForHuman=false, outcomeStatus='REJECTED'
+POST {{baseUrl}}/analyzeBlockedInvoice
+Authorization: Basic alice:alice
+Content-Type: application/json
+
+{
+  "invoiceId": "inv-1000-0000-0000-000000000003"
+}
+
+### 8. AUTO-REJECT Scenario: Supplier Fraud Risk (Bank Changed 2 Days Ago, Invoice 5105600104)
+# Expected: waitingForHuman=false, outcomeStatus='REJECTED'
+POST {{baseUrl}}/analyzeBlockedInvoice
+Authorization: Basic alice:alice
+Content-Type: application/json
+
+{
+  "invoiceId": "inv-1000-0000-0000-000000000004"
+}
+
+### 9. HITL PAUSE Scenario: Minor Price Variance (+40 EUR / +0.04%, Invoice 5105600101)
+# Expected: waitingForHuman=true, outcomeStatus='PENDING_APPROVAL' -> copy threadId for Step 10!
+# @name hitlAnalysis
+POST {{baseUrl}}/analyzeBlockedInvoice
+Authorization: Basic alice:alice
+Content-Type: application/json
+
+{
+  "invoiceId": "inv-1000-0000-0000-000000000001"
+}
+
+### 10a. SECURITY TEST: David (APClerk only) tries to Approve -> Expected: 403 Forbidden
+POST {{baseUrl}}/approveBlockedInvoice
+Authorization: Basic david:david
+Content-Type: application/json
+
+{
+  "threadId": "{{hitlAnalysis.response.body.threadId}}",
+  "comment": "David attempting approval without APApprover role"
+}
+
+### 10b. SECURITY TEST: Bob (CC 2000) tries to Approve CC 1000 -> Expected: 403 Forbidden
+POST {{baseUrl}}/approveBlockedInvoice
+Authorization: Basic bob:bob
+Content-Type: application/json
+
+{
+  "threadId": "{{hitlAnalysis.response.body.threadId}}",
+  "comment": "Bob attempting cross-company approval"
+}
+
+### 10c. HITL RESUME: Alice (APApprover, CC 1000) Approves -> Expected: outcomeStatus='RELEASED', paymentReleased=true
+POST {{baseUrl}}/approveBlockedInvoice
+Authorization: Basic alice:alice
+Content-Type: application/json
+
+{
+  "threadId": "{{hitlAnalysis.response.body.threadId}}",
+  "comment": "Verified minor 40 EUR freight surcharge; approving to keep 2% early payment discount."
+}
+
+### 11. Read Audit Log (AgentInvestigations)
+GET {{baseUrl}}/AgentInvestigations?$expand=invoice
+Authorization: Basic claire:claire
