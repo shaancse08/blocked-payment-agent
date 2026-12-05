@@ -213,10 +213,10 @@ export async function fetchContextNode(
       };
 
   const logEntry =
-    `[fetchContextNode] Loaded Invoice ${invoice.invoiceNumber} (CC ${companyCode}), ` +
+    `Step 1 — Documents Loaded: Invoice ${invoice.invoiceNumber} (Company Code ${companyCode}), ` +
     `Supplier ${supplier.name} (${supplier.bankDetails.length} bank account(s)), ` +
     `PO ${purchaseOrder.poNumber} (${purchaseOrder.items.length} item(s)), ` +
-    `and ${goodsReceipts.length} GR(s).`;
+    `and ${goodsReceipts.length} Goods Receipt(s).`;
 
   console.log(`\n[Node 1: fetchContextNode] ${logEntry}`);
 

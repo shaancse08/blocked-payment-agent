@@ -345,9 +345,9 @@
                             <VBox id="traceVBox">
                                 <List
                                     id="executionLogList"
-                                    headerText="Latest LangGraph Node Execution Trace"
+                                    headerText="Investigation Activity Timeline"
                                     items="{detail>/executionLog}"
-                                    noDataText="Run the AI Agent or Approve to view live node execution steps."
+                                    noDataText="Run the AI Agent or Approve to view the step-by-step investigation activity."
                                     class="sapUiSmallMarginBottom">
                                     <StandardListItem id="executionLogItem" title="{detail>}" icon="sap-icon://step" />
                                 </List>

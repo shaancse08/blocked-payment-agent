@@ -1,6 +1,6 @@
-# SAP Blocked Payment Resolution Agent (CAP + LangGraph + SAP AI Core)
+# SAP Blocked Payment Resolution Agent (CAP + LangGraph + SAPUI5)
 
-An enterprise-style **Agentic AI** application built on **SAP Cloud Application Programming Model (CAP)**, **LangGraph.js**, and **SAP AI Core Orchestration** to investigate and resolve **Blocked Supplier Payments** in SAP Procure-to-Pay (MM-IV / FI-AP).
+An enterprise-style **Agentic AI** application built on **SAP Cloud Application Programming Model (CAP)**, **LangGraph.js**, and **SAPUI5 (`sap.f.DynamicPage`)** to investigate and resolve **Blocked Supplier Payments** in SAP Procure-to-Pay (MM-IV / FI-AP).
 
 ---
 
@@ -14,10 +14,10 @@ In SAP S/4HANA, a supplier invoice (**IR**) is automatically **blocked for payme
 
 ### How This Agent Solves It (Smart Gatekeeper + HITL)
 1. **Deterministic Verification First (Zero LLM Math)**: Computes exact line-by-line **3-Way Match (PO vs. GR vs. IR)** variances, supplier risk checks, and GR quality checks against per-company `ToleranceConfigs`.
-2. **SAP AI Core Orchestration Reasoning**: Generates a structured risk rating (`LOW` / `MEDIUM` / `HIGH`), recommendation (`APPROVE` / `REJECT`), and plain-English explanation.
+2. **AI Payment Risk Assessment**: Generates a structured risk rating (`LOW` / `MEDIUM` / `HIGH`), recommendation (`APPROVE` / `REJECT`), and plain-English explanation.
 3. **Policy-Driven Routing**:
    - **Real / Critical Difference** → Automatically kept **blocked / `REJECTED`** (`decidedBy = 'AI_AGENT'`). The user does **not** need to manually reject bad invoices.
-   - **Minor / Within-Tolerance Difference** → Pauses at a **Human-in-the-Loop (HITL) `interrupt()`** (`PENDING_APPROVAL`) so an authorized `APApprover` can review the exact differences and click the secured **Approve** action to release the payment block.
+   - **Minor / Within-Tolerance Difference** → Pauses at a **Human-in-the-Loop (HITL) `interrupt()`** (`PENDING_APPROVAL`) so an authorized `APApprover` can review the exact differences and click the secured **Approve & Release Payment** action.
 
 ---
 
@@ -33,7 +33,7 @@ START
 [2. verifyMatchNode]        Deterministic 3-Way Match (PO vs GR vs IR) + Supplier/Bank Fraud + GR Quality
   │
   ▼
-[3. aiAnalyzeNode]          SAP AI Core Orchestration (gpt-4o-mini) -> Risk, Recommendation & AI Summary
+[3. aiAnalyzeNode]          LLM Payment Risk Assessment -> Risk, Recommendation & Plain-English Summary
   │
   ▼
 ◆ Conditional Router ─── isRealDifference || recommendation === 'REJECT' ?
@@ -60,7 +60,7 @@ START
 > Because no live SAP S/4HANA system is connected at this stage, all SAP P2P master and transactional entities (`Suppliers`, `SupplierBankDetails`, `PurchaseOrders`, `GoodsReceipts`, `SupplierInvoices`) are currently modeled and persisted locally in **SAP CAP + SQLite** with realistic CSV seed data under `db/data/`.
 >
 > **Moving to Live SAP S/4HANA Later:**
-> When an SAP S/4HANA system is available, those replicated entities can be **virtualized** using CAP's **`@cds.persistence.skip`** annotation (removing local DB tables) and delegated to live S/4HANA OData APIs (such as `API_SUPPLIERINVOICE_PROCESS_SRV`, `API_PURCHASEORDER_PROCESS_SRV`, `API_MATERIAL_DOCUMENT_SRV`, and `API_BUSINESS_PARTNER`) via `cds.connect.to(...)` — while keeping `ToleranceConfigs`, `AgentInvestigations`, and the entire LangGraph agent workflow unchanged!
+> When an SAP S/4HANA system is available, those replicated entities can be **virtualized** using CAP's **`@cds.persistence.skip`** annotation (removing local DB tables) and delegated to live S/4HANA OData APIs (such as `API_SUPPLIERINVOICE_PROCESS_SRV`, `API_PURCHASEORDER_PROCESS_SRV`, `API_MATERIAL_DOCUMENT_SRV`, and `API_BUSINESS_PARTNER`) via `cds.connect.to(...)` — while keeping `ToleranceConfigs`, `AgentInvestigations`, and the entire LangGraph agent workflow unchanged.
 
 ---
 
@@ -86,7 +86,15 @@ Authorization is modularized in [`srv/BlockedPaymentAuth.cds`](srv/BlockedPaymen
 
 ```text
 blocked-payment-agent/
-├── app/                                  # (Planned) Frontend UI (SAP Fiori / UI5 workbench)
+├── app/blockedpayment/                   # 2-Page sap.f.DynamicPage SAPUI5 TypeScript App
+│   └── webapp/
+│       ├── view/
+│       │   ├── Root.view.xml             # Page 1: Blocked Payments Worklist & KPI Header
+│       │   └── InvoiceDetail.view.xml    # Page 2: AI Diagnosis, 3-Way Match & HITL Approval
+│       ├── controller/
+│       │   ├── Root.controller.ts
+│       │   └── InvoiceDetail.controller.ts
+│       └── model/formatter.ts
 ├── db/
 │   ├── types.cds                         # Reusable scalar, enum, structured types & aspects
 │   ├── data-model.cds                    # Modular CAP CDS entities (PO, GR, IR, Supplier+Bank, Audit)
@@ -94,14 +102,14 @@ blocked-payment-agent/
 ├── srv/
 │   ├── BlockedPaymentService.cds         # Clean OData V4 service contract (/BlockedPaySRV)
 │   ├── BlockedPaymentAuth.cds            # Separated @requires & @restrict annotations
-│   ├── BlockedPaymentService.ts          # Thin CAP service wiring + dotenv bootstrap
+│   ├── BlockedPaymentService.ts          # Thin CAP service wiring
 │   ├── util/
 │   │   └── CONSTANTS.ts                  # Model constants & types
 │   └── src/
 │       ├── handler/
 │       │   └── blockedPaymentHandler.ts  # Secured action handlers (analyze & HITL approve)
 │       ├── model/
-│       │   └── modelConfig.ts            # SAP AI Core Orchestration client factory
+│       │   └── modelConfig.ts            # LLM client factory
 │       └── agent/
 │           ├── state.ts                  # LangGraph Annotation.Root state & domain interfaces
 │           ├── graph.ts                  # StateGraph wiring, conditional router & checkpointer
@@ -110,14 +118,14 @@ blocked-payment-agent/
 │           └── nodes/
 │               ├── fetchContextNode.ts   # Node 1: Blocked IR + Supplier + PO + GR + Tolerance loader
 │               ├── verifyMatchNode.ts    # Node 2: Deterministic 3-way match & risk checks
-│               ├── aiAnalyzeNode.ts      # Node 3: SAP AI Core Orchestration + zod validation
+│               ├── aiAnalyzeNode.ts      # Node 3: AI risk assessment + zod validation
 │               ├── humanApprovalNode.ts  # Node 4: HITL interrupt() gate
 │               └── finalizeDecisionNode.ts # Node 5: DB release/reject update & audit log
 ├── test/http/
 │   └── BlockedPaymentService.http        # End-to-end REST Client test suite
 ├── .cdsrc.json                           # Local mocked auth with CompanyCode attributes
 ├── xs-security.json                      # SAP BTP XSUAA scopes, CompanyCode attribute & roles
-└── .env                                  # SAP AI Core credentials (gitignored)
+└── mta.yaml                              # Multi-Target Application descriptor
 ```
 
 ---
@@ -142,31 +150,24 @@ blocked-payment-agent/
 npm install
 ```
 
-### 2. Configure SAP AI Core Credentials
-Create a `.env` file in the project root (excluded from Git via `.gitignore`):
-```env
-AICORE_SERVICE_KEY='<your-sap-ai-core-service-key-json>'
-AICORE_RESOURCE_GROUP=default
-```
-
-### 3. Deploy & Seed SQLite Database
+### 2. Deploy & Seed SQLite Database
 ```powershell
 cds deploy --to sqlite:db.sqlite
 ```
 
-### 4. Start the CAP Server
+### 3. Start the Application
 ```powershell
 cds watch
 ```
 
-### 5. Run End-to-End Tests
-Open [`test/http/BlockedPaymentService.http`](test/http/BlockedPaymentService.http) in VS Code (with the REST Client extension):
-1. Run **#1–#3** to verify `xssec` Company Code isolation (`alice` → `1000`, `bob` → `2000`, `claire` → both).
-2. Run **#6–#8** to test **AI Auto-Reject** scenarios (watch live node traces in the `cds watch` terminal).
-3. Run **#9** to trigger a **HITL Pause** (`PENDING_APPROVAL` + `threadId`).
-4. Run **#10a** (`david`) and **#10b** (`bob`) to verify **`403 Forbidden`** role and cross-company checks.
-5. Run **#10c** (`alice`) to resume LangGraph and **release the payment block** (`RELEASED`).
-6. Run **#11** to inspect the persisted audit log in `AgentInvestigations`.
+### 4. Test via the SAPUI5 Workbench
+Open `http://localhost:4004/blockedpayment/index.html` and sign in with any mock user (`alice`/`alice`, `bob`/`bob`, `claire`/`claire`, or `david`/`david`):
+- Browse invoices scoped strictly to your `CompanyCode`.
+- Open an invoice → click **Run AI Agent** to see the **AI Diagnosis**, **3-Way Match (PO vs. GR vs. IR)**, **Supplier Bank Accounts**, and **Activity Timeline**.
+- On within-tolerance invoices (e.g., `5105600101`), click **Approve & Release Payment** to resume the HITL workflow and release the payment block.
+
+### 5. Test via REST Client
+Open [`test/http/BlockedPaymentService.http`](test/http/BlockedPaymentService.http) in VS Code to test Company Code row-level security, auto-reject flows, `403 Forbidden` role/cross-company checks, and HITL approval end-to-end.
 
 *(To reset the database back to fresh `BLOCKED` invoices anytime, re-run `cds deploy --to sqlite:db.sqlite`.)*
 
@@ -174,6 +175,6 @@ Open [`test/http/BlockedPaymentService.http`](test/http/BlockedPaymentService.ht
 
 ## Roadmap
 
-- [ ] **Frontend UI (`app/`)**: Build an interactive SAP Fiori / UI5 (or web workbench) dashboard to view blocked invoices by Company Code, inspect side-by-side PO vs. GR vs. IR differences, view AI reasoning, and approve releases with one click.
+- [x] **Frontend UI (`app/blockedpayment/`)**: 2-page `sap.f.DynamicPage` SAPUI5 TypeScript workbench with KPI header, AI Diagnosis panel, 3-Way Match comparison table, composed Bank Details tab, and secured HITL approval dialog.
 - [ ] **Live SAP S/4HANA Integration**: Virtualize `Suppliers`, `PurchaseOrders`, `GoodsReceipts`, and `SupplierInvoices` with `@cds.persistence.skip` and connect to S/4HANA OData APIs.
 - [ ] **Persistent SQLite Checkpointer**: Replace in-memory `MemorySaver` with a persistent SQLite checkpointer so paused HITL threads survive server restarts.

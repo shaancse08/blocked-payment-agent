@@ -74,11 +74,13 @@ export async function finalizeDecisionNode(
     .where({ threadId });
 
   const auditPayload = {
-    variance_priceDiffAmount: varianceSummary.priceDiffAmount,
-    variance_priceDiffPct: varianceSummary.priceDiffPct,
-    variance_qtyDiff: varianceSummary.qtyDiff,
-    variance_hasSupplierIssue: varianceSummary.hasSupplierIssue,
-    variance_isRealDifference: varianceSummary.isRealDifference,
+    variance: {
+      priceDiffAmount: varianceSummary.priceDiffAmount,
+      priceDiffPct: varianceSummary.priceDiffPct,
+      qtyDiff: varianceSummary.qtyDiff,
+      hasSupplierIssue: varianceSummary.hasSupplierIssue,
+      isRealDifference: varianceSummary.isRealDifference,
+    },
     riskLevel,
     recommendation,
     aiSummary,
@@ -102,9 +104,11 @@ export async function finalizeDecisionNode(
     });
   }
 
-  const logEntry =
-    `[finalizeDecisionNode] Invoice ${invoice.invoiceNumber} finalized -> ` +
-    `status=${outcomeStatus}, paymentBlock=${!shouldRelease}, decidedBy=${decidedBy}.`;
+  const outcomeText = shouldRelease
+    ? `Payment block released (Status: RELEASED, Approved by: ${decidedBy}).`
+    : `Payment kept blocked (Status: REJECTED, Decided by: ${decidedBy}).`;
+
+  const logEntry = `Step 5 — Final Outcome: ${outcomeText}`;
 
   console.log(`[Node 5: finalizeDecisionNode] ${logEntry}`);
 

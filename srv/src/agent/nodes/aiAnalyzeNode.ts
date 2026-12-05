@@ -84,8 +84,7 @@ export async function aiAnalyzeNode(
   }
 
   const logEntry =
-    `[aiAnalyzeNode] SAP AI Core verdict for Invoice ${invoice.invoiceNumber}: ` +
-    `riskLevel=${riskLevel}, recommendation=${recommendation}.`;
+    `Step 3 — Payment Risk Assessment: Risk Level ${riskLevel}, Recommended Action: ${recommendation}.`;
 
   console.log(`[Node 3: aiAnalyzeNode] ${logEntry}`);
 

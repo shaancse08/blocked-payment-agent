@@ -48,11 +48,13 @@ export async function humanApprovalNode(
       companyCode: invoice.companyCode,
       threadId,
       invoice_ID: invoice.ID,
-      variance_priceDiffAmount: varianceSummary.priceDiffAmount,
-      variance_priceDiffPct: varianceSummary.priceDiffPct,
-      variance_qtyDiff: varianceSummary.qtyDiff,
-      variance_hasSupplierIssue: varianceSummary.hasSupplierIssue,
-      variance_isRealDifference: varianceSummary.isRealDifference,
+      variance: {
+        priceDiffAmount: varianceSummary.priceDiffAmount,
+        priceDiffPct: varianceSummary.priceDiffPct,
+        qtyDiff: varianceSummary.qtyDiff,
+        hasSupplierIssue: varianceSummary.hasSupplierIssue,
+        isRealDifference: varianceSummary.isRealDifference,
+      },
       riskLevel,
       recommendation,
       aiSummary,
@@ -92,8 +94,7 @@ export async function humanApprovalNode(
     (approved ? "Approved by authorized user." : "Declined by user.");
 
   const logEntry =
-    `[humanApprovalNode] Resumed HITL for Invoice ${invoice.invoiceNumber}: ` +
-    `approved=${approved}, decidedBy=${decidedBy}.`;
+    `Step 4 — Approver Decision: ${approved ? "Approved" : "Declined"} by ${decidedBy}.`;
 
   console.log(`[Node 4: humanApprovalNode] ${logEntry}`);
 

@@ -227,11 +227,14 @@ export async function verifyMatchNode(
     isRealDifference,
   };
 
+  const matchStatusText = isRealDifference
+    ? "Critical variance or compliance risk detected."
+    : "Within company tolerance limits.";
+
   const logEntry =
-    `[verifyMatchNode] 3-Way Match complete for Invoice ${invoice.invoiceNumber}: ` +
-    `priceDiff=${totalPriceDiffAmount} ${invoice.currency} (${overallPriceDiffPct}%), ` +
-    `qtyDiff=${totalQtyDiff}, supplierIssues=${supplierIssues.length}, ` +
-    `qualityIssues=${qualityIssues.length}, isRealDifference=${isRealDifference}.`;
+    `Step 2 — 3-Way Match & Compliance Check: Price Variance ${totalPriceDiffAmount} ${invoice.currency} (${overallPriceDiffPct}%), ` +
+    `Qty Variance ${totalQtyDiff}, Supplier Risks: ${supplierIssues.length}, ` +
+    `Quality Holds: ${qualityIssues.length} — ${matchStatusText}`;
 
   console.log(`[Node 2: verifyMatchNode] ${logEntry}`);
   if (supplierIssues.length > 0) console.log("  -> Supplier Issues:", supplierIssues);

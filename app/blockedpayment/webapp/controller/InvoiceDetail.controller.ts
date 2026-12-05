@@ -61,6 +61,20 @@ export default class InvoiceDetail extends Controller {
   private onRouteMatched(event: Event): void {
     const args = event.getParameter("arguments" as never) as { invoiceId?: string };
     if (!args?.invoiceId) return;
+
+    // Reset previous invoice's agent state & execution trace so stale data never bleeds across invoices
+    const detailModel = this.getView()?.getModel("detail") as JSONModel | undefined;
+    if (detailModel && this.currentInvoiceId !== args.invoiceId) {
+      detailModel.setProperty("/hasInvestigation", false);
+      detailModel.setProperty("/latestInvestigation", null);
+      detailModel.setProperty("/activeThreadId", "");
+      detailModel.setProperty("/canAnalyze", false);
+      detailModel.setProperty("/canApprove", false);
+      detailModel.setProperty("/lineComparisons", []);
+      detailModel.setProperty("/executionLog", []);
+      detailModel.setProperty("/bannerText", "");
+    }
+
     this.currentInvoiceId = args.invoiceId;
     void this.loadInvoiceDetail();
   }
@@ -92,15 +106,21 @@ export default class InvoiceDetail extends Controller {
       const invoice = await invRes.json();
 
       // Load latest persisted AgentInvestigation for this invoice (if any)
-      const auditUrl = `/BlockedPaySRV/AgentInvestigations?$filter=invoice_ID eq ${this.currentInvoiceId}&$orderby=createdAt desc&$top=1`;
+      // Fetch user-scoped investigations ordered newest-first and match by invoice_ID
+      // (avoids OData V4 unquoted UUID literal errors on non-hex seeded IDs)
+      const auditUrl = `/BlockedPaySRV/AgentInvestigations?$orderby=createdAt desc`;
       const auditRes = await fetch(auditUrl, { credentials: "same-origin" });
       let latestInvestigation: Record<string, unknown> | null = null;
       let lineComparisons: LineComparisonRow[] = [];
 
       if (auditRes.ok) {
         const auditData = await auditRes.json();
-        if (Array.isArray(auditData.value) && auditData.value.length > 0) {
-          latestInvestigation = auditData.value[0];
+        const rows = Array.isArray(auditData.value) ? auditData.value : [];
+        const match = rows.find(
+          (row: Record<string, unknown>) => row.invoice_ID === this.currentInvoiceId
+        );
+        if (match) {
+          latestInvestigation = match;
           lineComparisons = this.parseLineComparisons(
             latestInvestigation?.lineComparisonJson as string | undefined
           );
