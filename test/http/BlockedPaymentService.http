@@ -1,0 +1,36 @@
+@baseUrl = http://localhost:4004/BlockedPaySRV
+
+### 0. Service Metadata
+GET {{baseUrl}}/$metadata
+
+### 1. Read All Suppliers (with composed Bank Details)
+GET {{baseUrl}}/Suppliers?$expand=bankDetails
+
+### 2. Read Single Supplier by ID (TechCorp GmbH - has 2 bank accounts)
+GET {{baseUrl}}/Suppliers(sup-1000-0000-0000-000000000001)?$expand=bankDetails
+
+### 3. Read All Purchase Orders (with Line Items & Supplier)
+GET {{baseUrl}}/PurchaseOrders?$expand=items,supplier
+
+### 4. Read All Goods Receipts (with Line Items & Purchase Order)
+GET {{baseUrl}}/GoodsReceipts?$expand=items,purchaseOrder
+
+### 5. Read All Supplier Invoices (with Line Items, Supplier & PO)
+GET {{baseUrl}}/SupplierInvoices?$expand=items,supplier,purchaseOrder
+
+### 6. Read Blocked Supplier Invoices for Company Code 1000
+GET {{baseUrl}}/SupplierInvoices?$filter=companyCode eq '1000' and paymentBlock eq true&$expand=items,supplier,purchaseOrder
+
+### 7. Read Tolerance Configurations
+GET {{baseUrl}}/ToleranceConfigs
+
+### 8. Read Agent Investigations (Audit Log)
+GET {{baseUrl}}/AgentInvestigations?$expand=invoice
+
+
+
+### Test the Model
+POST {{baseUrl}}/testModel HTTP/1.1
+Content-Type: application/json
+
+{}

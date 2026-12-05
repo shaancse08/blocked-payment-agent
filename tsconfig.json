@@ -9,13 +9,16 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "allowJs": true,
+    "noEmit": true,
     "paths": {
-      "@sap/cds": [
-        "./node_modules/@cap-js/cds-types"
-      ],
       "#cds-models/*": [
         "./@cds-models/*"
       ]
     }
-  }
+  },
+  "include": [
+    "srv",
+    "test",
+    "node_modules/@cap-js/cds-types/dist/cds-types.d.ts"
+  ]
 }

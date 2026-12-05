@@ -1,4 +1,4 @@
-using { sap.blockedpayment as db } from '../db/data-model';
+using {sap.blockedpayment as db} from '../db/data-model';
 
 @path: '/BlockedPaySRV'
 service BlockedPaymentService {
@@ -8,4 +8,6 @@ service BlockedPaymentService {
   entity SupplierInvoices    as projection on db.SupplierInvoices;
   entity ToleranceConfigs    as projection on db.ToleranceConfigs;
   entity AgentInvestigations as projection on db.AgentInvestigations;
+
+  action testModel() returns String;
 }
