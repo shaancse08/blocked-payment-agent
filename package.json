@@ -5,7 +5,7 @@
   "dependencies": {
     "@langchain/core": "^1.5.2",
     "@langchain/langgraph": "^1.7.7",
-    "@sap-ai-sdk/orchestration": "^2.19.1",
+    "@langchain/openai": "^1.8.6",
     "@sap/cds": "^10",
     "@sap/xssec": "^4",
     "dotenv": "^18.0.10",

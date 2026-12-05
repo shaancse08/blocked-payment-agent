@@ -46,7 +46,7 @@ export async function aiAnalyzeNode(
 
   const model = getModel(MODELS.GPT_4O_MINI, 0);
   console.log(
-    `[Node 3: aiAnalyzeNode] Calling SAP AI Core (${MODELS.GPT_4O_MINI}) for Invoice ${invoice.invoiceNumber}...`
+    `[Node 3: aiAnalyzeNode] Calling OpenAI (${MODELS.GPT_4O_MINI}) for Invoice ${invoice.invoiceNumber}...`
   );
 
   let riskLevel: RiskLevel;
