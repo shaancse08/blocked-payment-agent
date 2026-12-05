@@ -170,26 +170,26 @@
                                     <Label id="aiPriceDiffLabel" text="Price Difference" />
                                     <ObjectNumber
                                         id="aiPriceDiffValue"
-                                        number="{detail>/latestInvestigation/variance/priceDiffAmount}"
+                                        number="{detail>/latestInvestigation/variance_priceDiffAmount}"
                                         unit="{detail>/invoice/currency}" />
                                 </VBox>
                                 <VBox id="aiPricePctBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
                                     <Label id="aiPricePctLabel" text="Price Diff %" />
                                     <ObjectNumber
                                         id="aiPricePctValue"
-                                        number="{detail>/latestInvestigation/variance/priceDiffPct}"
+                                        number="{detail>/latestInvestigation/variance_priceDiffPct}"
                                         unit="%" />
                                 </VBox>
                                 <VBox id="aiQtyDiffBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
                                     <Label id="aiQtyDiffLabel" text="Qty Diff (IR - GR)" />
-                                    <ObjectNumber id="aiQtyDiffValue" number="{detail>/latestInvestigation/variance/qtyDiff}" />
+                                    <ObjectNumber id="aiQtyDiffValue" number="{detail>/latestInvestigation/variance_qtyDiff}" />
                                 </VBox>
                                 <VBox id="aiSupplierRiskBox" class="kpiBox sapUiTinyMarginBottom">
                                     <Label id="aiSupplierRiskLabel" text="Supplier / Bank Risk" />
                                     <ObjectStatus
                                         id="aiSupplierRiskValue"
-                                        text="{path: 'detail>/latestInvestigation/variance/hasSupplierIssue', formatter: '.formatter.booleanYesNo'}"
-                                        state="{path: 'detail>/latestInvestigation/variance/hasSupplierIssue', formatter: '.formatter.booleanBadState'}" />
+                                        text="{path: 'detail>/latestInvestigation/variance_hasSupplierIssue', formatter: '.formatter.booleanYesNo'}"
+                                        state="{path: 'detail>/latestInvestigation/variance_hasSupplierIssue', formatter: '.formatter.booleanBadState'}" />
                                 </VBox>
                             </HBox>
 
