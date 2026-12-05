@@ -1,0 +1,361 @@
+<mvc:View
+    controllerName="com.app.blockedpayment.controller.InvoiceDetail"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:core="sap.ui.core"
+    displayBlock="true">
+
+    <f:DynamicPage
+        id="invoiceDetailDynamicPage"
+        busy="{detail>/busy}"
+        headerExpanded="true"
+        showFooter="false">
+
+        <f:title>
+            <f:DynamicPageTitle id="detailDynamicPageTitle">
+                <f:navigationActions>
+                    <Button
+                        id="btnNavBack"
+                        icon="sap-icon://nav-back"
+                        tooltip="{i18n>btnBack}"
+                        type="Transparent"
+                        press=".onNavBack" />
+                </f:navigationActions>
+
+                <f:heading>
+                    <Title id="detailHeadingTitle" text="Invoice {detail>/invoice/invoiceNumber}" level="H2" />
+                </f:heading>
+
+                <f:expandedContent>
+                    <HBox id="detailExpandedHBox" alignItems="Center">
+                        <ObjectStatus
+                            id="detailExpandedStatus"
+                            text="{path: 'detail>/invoice/status', formatter: '.formatter.invoiceStatusText'}"
+                            state="{path: 'detail>/invoice/status', formatter: '.formatter.invoiceStatusState'}"
+                            inverted="true"
+                            class="sapUiSmallMarginEnd" />
+                        <Label id="detailExpandedSubtitle" text="{detail>/invoice/supplier/name}  •  Company Code {detail>/invoice/companyCode}" />
+                    </HBox>
+                </f:expandedContent>
+
+                <f:snappedContent>
+                    <HBox id="detailSnappedHBox" alignItems="Center">
+                        <ObjectStatus
+                            id="detailSnappedStatus"
+                            text="{path: 'detail>/invoice/status', formatter: '.formatter.invoiceStatusText'}"
+                            state="{path: 'detail>/invoice/status', formatter: '.formatter.invoiceStatusState'}"
+                            inverted="true"
+                            class="sapUiSmallMarginEnd" />
+                        <Label id="detailSnappedSubtitle" text="{detail>/invoice/supplier/name} (CC {detail>/invoice/companyCode})" />
+                    </HBox>
+                </f:snappedContent>
+
+                <f:actions>
+                    <Button
+                        id="btnRunAgent"
+                        text="{i18n>btnRunAgent}"
+                        icon="sap-icon://ai"
+                        type="Emphasized"
+                        visible="{detail>/canAnalyze}"
+                        enabled="{= !${detail>/agentRunning} }"
+                        press=".onRunAgent" />
+                    <Button
+                        id="btnApproveRelease"
+                        text="{i18n>btnApproveRelease}"
+                        icon="sap-icon://accept"
+                        type="Accept"
+                        visible="{detail>/canApprove}"
+                        enabled="{= !${detail>/agentRunning} }"
+                        press=".onOpenApproveDialog" />
+                    <Button
+                        id="btnRefreshDetail"
+                        icon="sap-icon://refresh"
+                        tooltip="{i18n>btnRefresh}"
+                        type="Transparent"
+                        press=".onRefreshDetail" />
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <f:header>
+            <f:DynamicPageHeader id="detailDynamicPageHeader" pinnable="true">
+                <HBox id="detailHeaderHBox" wrap="Wrap" justifyContent="SpaceBetween">
+                    <!-- Invoice Summary -->
+                    <VBox id="hdrInvoiceSummaryBox" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <Label id="hdrTotalAmountLabel" text="Total Invoice Amount" />
+                        <ObjectNumber
+                            id="hdrTotalAmountValue"
+                            number="{detail>/invoice/totalAmount}"
+                            unit="{detail>/invoice/currency}"
+                            emphasized="true" />
+                        <Label id="hdrBlockReasonLabel" text="Block Reason: {path: 'detail>/invoice/blockReason', formatter: '.formatter.blockReasonText'}" class="sapUiTinyMarginTop" />
+                    </VBox>
+
+                    <!-- PO & Dates -->
+                    <VBox id="hdrDatesBox" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <ObjectAttribute id="attrPoNumber" title="Purchase Order" text="{detail>/invoice/purchaseOrder/poNumber}" />
+                        <ObjectAttribute id="attrInvoiceDate" title="Invoice Date" text="{detail>/invoice/invoiceDate}" />
+                        <ObjectAttribute id="attrDueDate" title="Due Date" text="{detail>/invoice/dueDate}" />
+                        <ObjectAttribute id="attrCashDiscountDate" title="Cash Discount Date" text="{detail>/invoice/cashDiscountDate}" />
+                    </VBox>
+
+                    <!-- Supplier Compliance -->
+                    <VBox id="hdrSupplierBox" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                        <ObjectAttribute id="attrSupplierName" title="Supplier" text="{detail>/invoice/supplier/name} ({detail>/invoice/supplier/supplierId})" />
+                        <HBox id="hdrSupplierStatusRow" alignItems="Center" class="sapUiTinyMarginTop">
+                            <Label id="hdrSupplierStatusLabel" text="Supplier Status:" class="sapUiTinyMarginEnd" />
+                            <ObjectStatus
+                                id="hdrSupplierStatusValue"
+                                text="{detail>/invoice/supplier/status}"
+                                state="{path: 'detail>/invoice/supplier/status', formatter: '.formatter.supplierStatusState'}" />
+                        </HBox>
+                        <HBox id="hdrTaxValidRow" alignItems="Center" class="sapUiTinyMarginTop">
+                            <Label id="hdrTaxValidLabel" text="Tax ID Valid:" class="sapUiTinyMarginEnd" />
+                            <ObjectStatus
+                                id="hdrTaxValidValue"
+                                text="{path: 'detail>/invoice/supplier/taxIdValid', formatter: '.formatter.booleanYesNo'}"
+                                state="{path: 'detail>/invoice/supplier/taxIdValid', formatter: '.formatter.booleanGoodState'}" />
+                        </HBox>
+                        <HBox id="hdrVendorBlockRow" alignItems="Center" class="sapUiTinyMarginTop">
+                            <Label id="hdrVendorBlockLabel" text="Vendor Payment Block:" class="sapUiTinyMarginEnd" />
+                            <ObjectStatus
+                                id="hdrVendorBlockValue"
+                                text="{path: 'detail>/invoice/supplier/paymentBlock', formatter: '.formatter.booleanYesNo'}"
+                                state="{path: 'detail>/invoice/supplier/paymentBlock', formatter: '.formatter.booleanBadState'}" />
+                        </HBox>
+                    </VBox>
+                </HBox>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <f:content>
+            <VBox id="detailContentVBox">
+                <!-- Status Guidance Banner -->
+                <MessageStrip
+                    id="statusStrip"
+                    text="{detail>/bannerText}"
+                    type="{path: 'detail>/invoice/status', formatter: '.formatter.messageStripType'}"
+                    showIcon="true"
+                    class="sapUiSmallMarginBottom" />
+
+                <!-- AI Agent Diagnosis Panel (shown once investigated) -->
+                <Panel
+                    id="aiDiagnosisPanel"
+                    headerText="{i18n>secAiDiagnosis}"
+                    expandable="true"
+                    expanded="true"
+                    visible="{detail>/hasInvestigation}"
+                    class="sapUiSmallMarginBottom">
+                    <content>
+                        <VBox id="aiDiagnosisVBox">
+                            <HBox id="aiKpiStrip" wrap="Wrap" class="sapUiSmallMarginBottom">
+                                <VBox id="aiRiskBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                                    <Label id="aiRiskLabel" text="Risk Level" />
+                                    <ObjectStatus
+                                        id="aiRiskValue"
+                                        text="{detail>/latestInvestigation/riskLevel}"
+                                        state="{path: 'detail>/latestInvestigation/riskLevel', formatter: '.formatter.riskLevelState'}"
+                                        inverted="true" />
+                                </VBox>
+                                <VBox id="aiRecBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                                    <Label id="aiRecLabel" text="AI Recommendation" />
+                                    <ObjectStatus
+                                        id="aiRecValue"
+                                        text="{detail>/latestInvestigation/recommendation}"
+                                        state="{path: 'detail>/latestInvestigation/recommendation', formatter: '.formatter.recommendationState'}"
+                                        inverted="true" />
+                                </VBox>
+                                <VBox id="aiPriceDiffBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                                    <Label id="aiPriceDiffLabel" text="Price Difference" />
+                                    <ObjectNumber
+                                        id="aiPriceDiffValue"
+                                        number="{detail>/latestInvestigation/variance/priceDiffAmount}"
+                                        unit="{detail>/invoice/currency}" />
+                                </VBox>
+                                <VBox id="aiPricePctBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                                    <Label id="aiPricePctLabel" text="Price Diff %" />
+                                    <ObjectNumber
+                                        id="aiPricePctValue"
+                                        number="{detail>/latestInvestigation/variance/priceDiffPct}"
+                                        unit="%" />
+                                </VBox>
+                                <VBox id="aiQtyDiffBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                                    <Label id="aiQtyDiffLabel" text="Qty Diff (IR - GR)" />
+                                    <ObjectNumber id="aiQtyDiffValue" number="{detail>/latestInvestigation/variance/qtyDiff}" />
+                                </VBox>
+                                <VBox id="aiSupplierRiskBox" class="kpiBox sapUiTinyMarginBottom">
+                                    <Label id="aiSupplierRiskLabel" text="Supplier / Bank Risk" />
+                                    <ObjectStatus
+                                        id="aiSupplierRiskValue"
+                                        text="{path: 'detail>/latestInvestigation/variance/hasSupplierIssue', formatter: '.formatter.booleanYesNo'}"
+                                        state="{path: 'detail>/latestInvestigation/variance/hasSupplierIssue', formatter: '.formatter.booleanBadState'}" />
+                                </VBox>
+                            </HBox>
+
+                            <Label id="aiSummaryHeading" text="AI Analysis Summary:" design="Bold" class="sapUiTinyMarginBottom" />
+                            <Text
+                                id="aiSummaryText"
+                                text="{detail>/latestInvestigation/aiSummary}"
+                                class="aiSummaryText sapUiSmallMarginBottom" />
+
+                            <HBox id="aiDecisionMetaBox" wrap="Wrap" visible="{= !!${detail>/latestInvestigation/decidedBy} }">
+                                <ObjectAttribute
+                                    id="attrDecidedBy"
+                                    title="Decided By"
+                                    text="{detail>/latestInvestigation/decidedBy}"
+                                    class="sapUiMediumMarginEnd" />
+                                <ObjectAttribute
+                                    id="attrDecisionComment"
+                                    title="Decision Comment"
+                                    text="{detail>/latestInvestigation/decisionComment}" />
+                            </HBox>
+                        </VBox>
+                    </content>
+                </Panel>
+
+                <!-- Detailed Tabs -->
+                <IconTabBar id="detailTabs" expandable="false" stretchContentHeight="false">
+                    <items>
+                        <!-- Tab 1: 3-Way Match Side-by-Side Comparison -->
+                        <IconTabFilter
+                            id="tabThreeWayMatch"
+                            key="match"
+                            icon="sap-icon://compare"
+                            text="{i18n>secThreeWayMatch}"
+                            count="{= ${detail>/lineComparisons}.length }">
+                            <Table
+                                id="threeWayMatchTable"
+                                items="{detail>/lineComparisons}"
+                                noDataText="Run the AI Agent to generate the side-by-side PO vs. GR vs. IR comparison.">
+                                <columns>
+                                    <Column id="colMatchPoItem" width="5rem"><Text id="lblMatchPoItem" text="PO Item" /></Column>
+                                    <Column id="colMatchMaterial"><Text id="lblMatchMaterial" text="Material" /></Column>
+                                    <Column id="colMatchPoQty" width="5rem" hAlign="End"><Text id="lblMatchPoQty" text="PO Qty" /></Column>
+                                    <Column id="colMatchGrQty" width="5rem" hAlign="End"><Text id="lblMatchGrQty" text="GR Qty" /></Column>
+                                    <Column id="colMatchIrQty" width="5rem" hAlign="End"><Text id="lblMatchIrQty" text="IR Qty" /></Column>
+                                    <Column id="colMatchQtyDiff" width="6rem" hAlign="End"><Text id="lblMatchQtyDiff" text="Qty Diff" /></Column>
+                                    <Column id="colMatchPoPrice" width="7rem" hAlign="End"><Text id="lblMatchPoPrice" text="PO Price" /></Column>
+                                    <Column id="colMatchIrPrice" width="7rem" hAlign="End"><Text id="lblMatchIrPrice" text="IR Price" /></Column>
+                                    <Column id="colMatchPriceDiff" width="8rem" hAlign="End"><Text id="lblMatchPriceDiff" text="Price Diff" /></Column>
+                                    <Column id="colMatchTolerance" width="7rem" hAlign="Center"><Text id="lblMatchTolerance" text="Tolerance" /></Column>
+                                    <Column id="colMatchNotes" minScreenWidth="Desktop" demandPopin="true"><Text id="lblMatchNotes" text="Notes" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem id="matchRowItem">
+                                        <cells>
+                                            <Text id="cellMatchPoItem" text="{detail>poItemNo}" />
+                                            <ObjectIdentifier id="cellMatchMaterial" title="{detail>material}" text="{detail>description}" />
+                                            <Text id="cellMatchPoQty" text="{detail>poQty}" />
+                                            <Text id="cellMatchGrQty" text="{detail>grQty}" />
+                                            <Text id="cellMatchIrQty" text="{detail>irQty}" />
+                                            <ObjectNumber
+                                                id="cellMatchQtyDiff"
+                                                number="{detail>qtyDiff}"
+                                                state="{= ${detail>qtyDiff} > 0 ? 'Error' : 'Success' }" />
+                                            <Text id="cellMatchPoPrice" text="{detail>poUnitPrice}" />
+                                            <Text id="cellMatchIrPrice" text="{detail>irUnitPrice}" />
+                                            <ObjectNumber
+                                                id="cellMatchPriceDiff"
+                                                number="{detail>priceDiffAmount}"
+                                                unit="{detail>/invoice/currency}"
+                                                state="{= ${detail>withinTolerance} ? 'Success' : 'Error' }" />
+                                            <ObjectStatus
+                                                id="cellMatchTolerance"
+                                                text="{= ${detail>withinTolerance} ? 'Within' : 'Breached' }"
+                                                state="{= ${detail>withinTolerance} ? 'Success' : 'Error' }" />
+                                            <Text id="cellMatchNotes" text="{detail>notesText}" />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                        </IconTabFilter>
+
+                        <!-- Tab 2: Invoice Line Items -->
+                        <IconTabFilter
+                            id="tabInvoiceItems"
+                            key="items"
+                            icon="sap-icon://list"
+                            text="{i18n>secInvoiceItems}"
+                            count="{= ${detail>/invoice/items}.length }">
+                            <Table id="invoiceItemsTable" items="{detail>/invoice/items}" noDataText="No invoice line items.">
+                                <columns>
+                                    <Column id="colInvItemNo" width="6rem"><Text id="lblInvItemNo" text="Item #" /></Column>
+                                    <Column id="colInvPoItemNo" width="6rem"><Text id="lblInvPoItemNo" text="PO Item" /></Column>
+                                    <Column id="colInvMaterial"><Text id="lblInvMaterial" text="Material" /></Column>
+                                    <Column id="colInvQty" width="7rem" hAlign="End"><Text id="lblInvQty" text="Billed Qty" /></Column>
+                                    <Column id="colInvUnitPrice" width="8rem" hAlign="End"><Text id="lblInvUnitPrice" text="Unit Price" /></Column>
+                                    <Column id="colInvNetAmount" width="9rem" hAlign="End"><Text id="lblInvNetAmount" text="Net Amount" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem id="invoiceItemRow">
+                                        <cells>
+                                            <Text id="cellInvItemNo" text="{detail>itemNo}" />
+                                            <Text id="cellInvPoItemNo" text="{detail>poItemNo}" />
+                                            <ObjectIdentifier id="cellInvMaterial" title="{detail>material}" text="{detail>description}" />
+                                            <Text id="cellInvQty" text="{detail>quantity} {detail>uom}" />
+                                            <Text id="cellInvUnitPrice" text="{detail>unitPrice} {detail>/invoice/currency}" />
+                                            <ObjectNumber id="cellInvNetAmount" number="{detail>netAmount}" unit="{detail>/invoice/currency}" />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                        </IconTabFilter>
+
+                        <!-- Tab 3: Composed Supplier Bank Details -->
+                        <IconTabFilter
+                            id="tabBankDetails"
+                            key="banks"
+                            icon="sap-icon://loan"
+                            text="{i18n>secBankDetails}"
+                            count="{= ${detail>/invoice/supplier/bankDetails}.length }">
+                            <Table id="bankDetailsTable" items="{detail>/invoice/supplier/bankDetails}" noDataText="No bank accounts maintained.">
+                                <columns>
+                                    <Column id="colBankName"><Text id="lblBankName" text="Bank Name" /></Column>
+                                    <Column id="colBankIban"><Text id="lblBankIban" text="IBAN" /></Column>
+                                    <Column id="colBankSwift" width="9rem"><Text id="lblBankSwift" text="SWIFT" /></Column>
+                                    <Column id="colBankCountry" width="6rem" hAlign="Center"><Text id="lblBankCountry" text="Country" /></Column>
+                                    <Column id="colBankPrimary" width="7rem" hAlign="Center"><Text id="lblBankPrimary" text="Primary" /></Column>
+                                    <Column id="colBankChanged" width="10rem"><Text id="lblBankChanged" text="Last Changed On" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem id="bankDetailRow">
+                                        <cells>
+                                            <Text id="cellBankName" text="{detail>bankName}" />
+                                            <Text id="cellBankIban" text="{detail>iban}" />
+                                            <Text id="cellBankSwift" text="{detail>swiftCode}" />
+                                            <Text id="cellBankCountry" text="{detail>bankCountry}" />
+                                            <ObjectStatus
+                                                id="cellBankPrimary"
+                                                text="{path: 'detail>isPrimary', formatter: '.formatter.booleanYesNo'}"
+                                                state="{path: 'detail>isPrimary', formatter: '.formatter.booleanGoodState'}" />
+                                            <Text id="cellBankChanged" text="{detail>lastChangedOn}" />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                        </IconTabFilter>
+
+                        <!-- Tab 4: Execution Trace & Audit History -->
+                        <IconTabFilter
+                            id="tabExecutionTrace"
+                            key="trace"
+                            icon="sap-icon://activity-items"
+                            text="{i18n>secExecutionTrace}">
+                            <VBox id="traceVBox">
+                                <List
+                                    id="executionLogList"
+                                    headerText="Latest LangGraph Node Execution Trace"
+                                    items="{detail>/executionLog}"
+                                    noDataText="Run the AI Agent or Approve to view live node execution steps."
+                                    class="sapUiSmallMarginBottom">
+                                    <StandardListItem id="executionLogItem" title="{detail>}" icon="sap-icon://step" />
+                                </List>
+                            </VBox>
+                        </IconTabFilter>
+                    </items>
+                </IconTabBar>
+            </VBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>

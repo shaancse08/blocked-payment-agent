@@ -1,6 +1,176 @@
-<mvc:View controllerName="com.app.blockedpayment.controller.Root"
+<mvc:View
+    controllerName="com.app.blockedpayment.controller.Root"
     xmlns:mvc="sap.ui.core.mvc"
-    xmlns="sap.m">
-    <Page id="page" title="{i18n>title}">
-    </Page>
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:core="sap.ui.core"
+    displayBlock="true">
+
+    <f:DynamicPage id="worklistDynamicPage" headerExpanded="true" showFooter="false">
+        <f:title>
+            <f:DynamicPageTitle id="worklistTitle">
+                <f:heading>
+                    <Title id="worklistHeadingTitle" text="{i18n>title}" level="H2" />
+                </f:heading>
+                <f:expandedContent>
+                    <Label id="worklistExpandedSubtitle" text="{i18n>subtitle}" />
+                </f:expandedContent>
+                <f:snappedContent>
+                    <Label id="worklistSnappedSubtitle" text="{i18n>subtitle}" />
+                </f:snappedContent>
+                <f:actions>
+                    <Button
+                        id="btnRefreshWorklist"
+                        text="{i18n>btnRefresh}"
+                        icon="sap-icon://refresh"
+                        type="Transparent"
+                        press=".onRefresh" />
+                </f:actions>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <f:header>
+            <f:DynamicPageHeader id="worklistHeader" pinnable="true">
+                <VBox id="worklistHeaderVBox">
+                    <!-- KPI Summary Strip -->
+                    <HBox id="kpiStripHBox" wrap="Wrap" class="sapUiSmallMarginBottom">
+                        <VBox id="kpiTotalBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                            <Label id="kpiTotalLabel" text="Total Invoices" />
+                            <ObjectNumber id="kpiTotalNumber" number="{view>/kpis/total}" emphasized="true" />
+                        </VBox>
+                        <VBox id="kpiBlockedBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                            <Label id="kpiBlockedLabel" text="Blocked (Unanalyzed)" />
+                            <ObjectNumber id="kpiBlockedNumber" number="{view>/kpis/blocked}" state="Warning" emphasized="true" />
+                        </VBox>
+                        <VBox id="kpiPendingBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                            <Label id="kpiPendingLabel" text="Pending Approval (HITL)" />
+                            <ObjectNumber id="kpiPendingNumber" number="{view>/kpis/pending}" state="Information" emphasized="true" />
+                        </VBox>
+                        <VBox id="kpiRejectedBox" class="kpiBox sapUiSmallMarginEnd sapUiTinyMarginBottom">
+                            <Label id="kpiRejectedLabel" text="Auto-Rejected by AI" />
+                            <ObjectNumber id="kpiRejectedNumber" number="{view>/kpis/rejected}" state="Error" emphasized="true" />
+                        </VBox>
+                        <VBox id="kpiReleasedBox" class="kpiBox sapUiTinyMarginBottom">
+                            <Label id="kpiReleasedLabel" text="Released" />
+                            <ObjectNumber id="kpiReleasedNumber" number="{view>/kpis/released}" state="Success" emphasized="true" />
+                        </VBox>
+                    </HBox>
+
+                    <!-- Filter Bar -->
+                    <OverflowToolbar id="worklistFilterToolbar" style="Clear">
+                        <SearchField
+                            id="searchInvoices"
+                            width="20rem"
+                            placeholder="Search by Invoice #, PO #, or Supplier..."
+                            liveChange=".onSearch"
+                            search=".onSearch" />
+                        <ToolbarSpacer id="worklistFilterSpacer" />
+                        <SegmentedButton
+                            id="statusFilter"
+                            selectedKey="{view>/selectedStatus}"
+                            selectionChange=".onStatusFilterChange">
+                            <items>
+                                <SegmentedButtonItem id="segAll" key="ALL" text="All" />
+                                <SegmentedButtonItem id="segBlocked" key="BLOCKED" text="Blocked" />
+                                <SegmentedButtonItem id="segPending" key="PENDING_APPROVAL" text="Pending HITL" />
+                                <SegmentedButtonItem id="segRejected" key="REJECTED" text="Rejected" />
+                                <SegmentedButtonItem id="segReleased" key="RELEASED" text="Released" />
+                            </items>
+                        </SegmentedButton>
+                    </OverflowToolbar>
+                </VBox>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <f:content>
+            <Table
+                id="invoicesTable"
+                busy="{view>/busy}"
+                inset="false"
+                growing="true"
+                growingThreshold="25"
+                noDataText="No invoices found for your authorized Company Code(s)."
+                items="{
+                    path: '/SupplierInvoices',
+                    parameters: {
+                        $expand: 'supplier,purchaseOrder'
+                    },
+                    events: {
+                        dataReceived: '.onInvoicesDataReceived'
+                    }
+                }">
+
+                <headerToolbar>
+                    <OverflowToolbar id="invoicesTableToolbar">
+                        <Title id="invoicesTableTitle" text="{i18n>secInvoices}" level="H3" />
+                        <ToolbarSpacer id="invoicesTableSpacer" />
+                        <Text id="invoicesTableHint" text="Click any invoice to inspect PO vs. GR vs. IR and run the AI Agent" />
+                    </OverflowToolbar>
+                </headerToolbar>
+
+                <columns>
+                    <Column id="colInvoiceNo" width="9rem">
+                        <Text id="colInvoiceNoText" text="Invoice #" />
+                    </Column>
+                    <Column id="colCompanyCode" width="6rem" hAlign="Center">
+                        <Text id="colCompanyCodeText" text="CoCode" />
+                    </Column>
+                    <Column id="colSupplier" minScreenWidth="Tablet" demandPopin="true">
+                        <Text id="colSupplierText" text="Supplier" />
+                    </Column>
+                    <Column id="colPoNo" width="8rem" minScreenWidth="Tablet" demandPopin="true">
+                        <Text id="colPoNoText" text="PO #" />
+                    </Column>
+                    <Column id="colAmount" width="9rem" hAlign="End">
+                        <Text id="colAmountText" text="Total Amount" />
+                    </Column>
+                    <Column id="colBlockReason" minScreenWidth="Desktop" demandPopin="true">
+                        <Text id="colBlockReasonText" text="Block Reason" />
+                    </Column>
+                    <Column id="colDueDate" width="8rem" minScreenWidth="Desktop" demandPopin="true">
+                        <Text id="colDueDateText" text="Due Date" />
+                    </Column>
+                    <Column id="colStatus" width="11rem" hAlign="Center">
+                        <Text id="colStatusText" text="Status" />
+                    </Column>
+                </columns>
+
+                <items>
+                    <ColumnListItem id="invoiceListItem" type="Navigation" press=".onInvoicePress">
+                        <cells>
+                            <ObjectIdentifier
+                                id="cellInvoiceId"
+                                title="{invoiceNumber}"
+                                text="FY {fiscalYear}" />
+                            <Text id="cellCompanyCode" text="{companyCode}" />
+                            <ObjectIdentifier
+                                id="cellSupplier"
+                                title="{supplier/name}"
+                                text="{supplier/supplierId}" />
+                            <Text id="cellPoNumber" text="{purchaseOrder/poNumber}" />
+                            <ObjectNumber
+                                id="cellTotalAmount"
+                                number="{totalAmount}"
+                                unit="{currency}"
+                                emphasized="true" />
+                            <Text id="cellBlockReason" text="{path: 'blockReason', formatter: '.formatter.blockReasonText'}" />
+                            <VBox id="cellDatesVBox">
+                                <Text id="cellDueDate" text="{dueDate}" />
+                                <ObjectStatus
+                                    id="cellCashDiscount"
+                                    text="Disc: {cashDiscountDate}"
+                                    state="Information"
+                                    visible="{= !!${cashDiscountDate} }" />
+                            </VBox>
+                            <ObjectStatus
+                                id="cellStatus"
+                                text="{path: 'status', formatter: '.formatter.invoiceStatusText'}"
+                                state="{path: 'status', formatter: '.formatter.invoiceStatusState'}"
+                                inverted="true" />
+                        </cells>
+                    </ColumnListItem>
+                </items>
+            </Table>
+        </f:content>
+    </f:DynamicPage>
 </mvc:View>

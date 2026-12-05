@@ -47,8 +47,10 @@
     "dependencies": {
       "minUI5Version": "1.154.0",
       "libs": {
+        "sap.f": {},
         "sap.m": {},
-        "sap.ui.core": {}
+        "sap.ui.core": {},
+        "sap.ui.layout": {}
       }
     },
     "contentDensities": {
@@ -98,12 +100,23 @@
           "target": [
             "TargetRoot"
           ]
+        },
+        {
+          "name": "RouteInvoiceDetail",
+          "pattern": "invoice/{invoiceId}",
+          "target": [
+            "TargetInvoiceDetail"
+          ]
         }
       ],
       "targets": {
         "TargetRoot": {
           "id": "Root",
           "name": "Root"
+        },
+        "TargetInvoiceDetail": {
+          "id": "InvoiceDetail",
+          "name": "InvoiceDetail"
         }
       }
     },
