@@ -173,6 +173,81 @@ Open [`test/http/BlockedPaymentService.http`](test/http/BlockedPaymentService.ht
 
 ---
 
+## End-to-End Walkthrough & Screenshots
+
+### 1. Blocked Payments Workbench (`sap.f.DynamicPage` Worklist)
+Logged in as `claire` (`APClerk` + `APApprover`, Company Codes `1000` & `2000`), the worklist displays live KPI counters and all blocked invoices scoped to the user's authorized Company Codes:
+
+![Blocked Payments Workbench - Initial State](docs/screenshots/01-worklist-initial.png)
+
+---
+
+### 2. Inspecting a Blocked Invoice Before Running the AI Agent
+Opening **Invoice `5105600101`** (TechCorp GmbH, Company Code `1000`, `100,040.00 EUR`, blocked for `Price Variance`) shows the invoice header, supplier compliance status, **Invoice Line Items**, composed **Supplier Bank Accounts** (1:N), and a clean empty **3-Way Match** & **Activity Timeline**:
+
+![Invoice 5105600101 - Blocked Overview](docs/screenshots/02-invoice-blocked-overview.png)
+
+![Invoice Line Items](docs/screenshots/03-invoice-line-items.png)
+
+![Composed Supplier Bank Accounts](docs/screenshots/04-supplier-bank-accounts.png)
+
+![Empty Activity Timeline Before Agent Run](docs/screenshots/05-activity-timeline-empty.png)
+
+---
+
+### 3. Running the AI Agent (HITL Pause + 3-Way Match + Activity Timeline)
+Clicking **Run AI Agent** executes the LangGraph workflow (`Documents Loaded` → `3-Way Match & Compliance Check` → `Payment Risk Assessment`):
+- Detects a minor price variance of **+40 EUR (+0.04%)**, within Company Code `1000`'s tolerance (`2%` / `100 EUR`), with clean supplier and GR checks.
+- Pauses in **`Pending Approval (HITL)`** state, highlights the upcoming early-payment cash discount date (`Dec 6, 2026`), and enables the green **Approve & Release Payment** button.
+
+![AI Agent Analysis & Investigation Activity Timeline](docs/screenshots/06-ai-analysis-hitl-pause.png)
+
+![Side-by-Side 3-Way Match (PO vs. GR vs. IR)](docs/screenshots/07-three-way-match-table.png)
+
+![Invoice Line Items During Pending Approval](docs/screenshots/08-invoice-items-pending-hitl.png)
+
+---
+
+### 4. Role-Based Security Enforcement (`david` Blocked vs. `claire` Approved)
+
+#### ❌ `david` (`APClerk` Only) Cannot Approve → `403 Forbidden`
+When `david` (who only has the `APClerk` role and not `APApprover`) attempts to approve and release the payment block, the secured CAP action immediately rejects the request with **`Forbidden`**:
+
+![David APClerk Forbidden Error](docs/screenshots/09-david-approval-forbidden.jpg)
+
+#### ✅ `claire` (`APApprover`) Approves & Releases the Payment Block
+When `claire` (`APApprover` with access to Company Codes `1000` & `2000`) clicks **Approve & Release Payment**, enters an approval comment (*"Approved the payment amount"*), and clicks **Confirm Release**, LangGraph resumes the paused HITL thread and removes the SAP payment block:
+
+![Claire APApprover Confirmation Dialog](docs/screenshots/10-claire-approve-release-dialog.jpg)
+
+---
+
+### 5. Updated Worklist After Release
+Returning to the **Blocked Payments Workbench**, the KPI strip updates automatically (`Blocked: 5`, `Released: 1`) and **Invoice `5105600101`** now shows the green **`Released`** status badge:
+
+![Blocked Payments Workbench - Invoice Released](docs/screenshots/11-worklist-released.png)
+
+---
+
+### 6. AI Auto-Rejection Scenarios (No Manual Rejection Needed)
+
+#### 🚫 Major Price Variance (+2,000 EUR / +10% — Invoice `5105600102`)
+When **Invoice `5105600102`** (PO `400 EUR/unit` vs. IR `440 EUR/unit` for 50 monitors) is analyzed:
+- The deterministic check flags a **+2,000 EUR (+10%)** variance breaching Company Code `1000`'s tolerance (`2%` / `100 EUR`).
+- The conditional router **skips HITL approval** and automatically sets status to **`Auto-Rejected`** (`Risk Level: HIGH`, `Recommendation: REJECT`, `Decided By: AI_AGENT`) — keeping the payment blocked with zero manual effort.
+
+![Auto-Reject Price Variance - AI Diagnosis & Activity Timeline](docs/screenshots/12-auto-reject-price-variance-timeline.jpg)
+
+![Auto-Reject Price Variance - 3-Way Match Table Breached](docs/screenshots/13-auto-reject-price-variance-3way.png)
+
+#### 🚨 Supplier Bank-Change Fraud Detection (Invoice `5105600104`)
+Even when **PO = GR = IR** with **0 EUR price difference and 0 quantity difference** (`Tolerance: Within`), the agent inspects the supplier's composed bank accounts (`SupplierBankDetails`) and catches that **Nordic Hardware AG** changed its bank account on **`2026-12-03`** (within the **7-day fraud cooldown window**):
+- Automatically sets **`Auto-Rejected`** (`Risk Level: HIGH`, `Recommendation: REJECT`, `Decided By: AI_AGENT`) and explains the fraud risk in plain English.
+
+![Auto-Reject Supplier Bank-Change Fraud Risk](docs/screenshots/14-auto-reject-fraud-bank-change.png)
+
+---
+
 ## Roadmap
 
 - [x] **Frontend UI (`app/blockedpayment/`)**: 2-page `sap.f.DynamicPage` SAPUI5 TypeScript workbench with KPI header, AI Diagnosis panel, 3-Way Match comparison table, composed Bank Details tab, and secured HITL approval dialog.
